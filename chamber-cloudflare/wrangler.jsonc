@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chamber-serial",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "DEMO_MODE": "true",
+    "ELEVENLABS_VOICE_ID": "JBFqnCBsd6RMkjVDRZzb",
+    "ELEVENLABS_MODEL_ID": "eleven_v3"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "chamber-serial-db",
+      "database_id": "c329b431-dde8-4308-81b9-fffef3453fe4"
+    }
+  ]
+}

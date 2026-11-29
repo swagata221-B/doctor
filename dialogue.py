@@ -46,7 +46,7 @@ AGREEMENT = (
     r'|ok(?:ay)?|alright|correct|all correct|everything is correct|all good|no problem)'
 )
 ACKNOWLEDGEMENT = (
-    r'(?:শুনেছি|বুঝেছি|শুনতে পেরেছি|বুঝতে পেরেছি|বুঝতে পারছি|শুনতে পাচ্ছি'
+    r'(?:শুনেছি|শুনছি|বুঝেছি|শুনতে পেরেছি|বুঝতে পেরেছি|বুঝতে পারছি|শুনতে পাচ্ছি'
     r'|পারছি|পেরেছি|পাইছি|got it|understood)'
 )
 PROCEED = r'(?:আগেরটাই রাখুন|সিরিয়াল দিন|বুক করে দিন|বুকিং করুন|book it|go ahead)'
@@ -91,7 +91,7 @@ def confirmation_reply(stage, text, words):
         accepted += '|' + ACKNOWLEDGEMENT
     # Speech recognition sometimes transcribes the opening "জি" as "সি".
     # Treat it as a filler only when a complete acknowledgement follows.
-    prefix = rf'(?:(?:{YES}|সি|আ|অ্যা|অ্যাঁ|হুম) )*' if stage == 'booked' else rf'(?:{YES} )?'
+    prefix = rf'(?:(?:{YES}|সি|আ|অ্যা|অ্যাঁ|হুম) )*' if stage == 'booked' else rf'(?:{YES} )*'
     if re.fullmatch(rf'(?:{prefix}{YES}|{prefix}(?:{accepted}))', words):
         return 'yes', None
     fields = {match.lastgroup for match in FIELD.finditer(words)}

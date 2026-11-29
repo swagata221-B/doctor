@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f342d">
+  <title>চেম্বার সিরিয়াল · Prof. Dr. Pranab Kanti Mallick</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/voice-turns.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <img src="/icon-192.png" alt="" width="44" height="44">
+      <div>
+        <strong>চেম্বার সিরিয়াল</strong>
+        <span>ডাক্তারের কন্ট্রোল প্যানেল · Prof. Dr. Pranab Kanti Mallick</span>
+      </div>
+      <button id="logout" class="quiet" hidden>লগ আউট</button>
+    </div>
+  </header>
+  <main>
+    <section id="login-card" class="home-shell">
+      <article class="card doctor-hero">
+        <div class="doctor-header">
+          <div class="doctor-photo-wrap">
+            <img src="/doctor-pranab.jpg" alt="Prof. Dr. Pranab Kanti Mallick" class="doctor-photo" width="168" height="168">
+          </div>
+          <div class="doctor-intro">
+            <span class="role-pill">Senior Consultant · Paediatrics &amp; PICU</span>
+            <h1>Prof. Dr. Pranab Kanti Mallick</h1>
+            <p class="degrees">MBBS, FCPS (Pediatric), FRCP (Glasgow)</p>
+            <div class="chamber-pill">
+              <span>শুক্রবারের চেম্বার · সকাল ৯:৩০ থেকে</span>
+              <span>বুকিং: বৃহস্পতিবার সন্ধ্যা ৭:০০ (সর্বোচ্চ ৬০টি সিরিয়াল)</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="doctor-lead">
+          শিশু ও নবজাতক চিকিৎসা এবং পেডিয়াট্রিক ইনটেনসিভ কেয়ার (PICU)-তে তিন দশকের বেশি অভিজ্ঞতাসম্পন্ন জ্যেষ্ঠ বিশেষজ্ঞ ও অধ্যাপক। রোগীদের দ্রুত ও ঝামেলাহীন সিরিয়াল ব্যবস্থাপনার জন্য এই এআই ভয়েস রিসেপশনিস্ট ও চেম্বার কন্ট্রোল প্যানেল।
+        </p>
+
+        <details class="bio-details" open>
+          <summary>Areas of Expertise &amp; Academic Highlights</summary>
+          <ul class="expertise-list">
+            <li><strong>Education:</strong> MBBS from Sylhet Osmani Medical College (January 1990); FCPS in Paediatrics from BCPS (1997).</li>
+            <li><strong>Clinical Career:</strong> Started as Assistant Registrar (Paed) at Chittagong Medical College Hospital (1993) and served in various government posts including Paediatric Consultant until 2007.</li>
+            <li><strong>Academic Leadership:</strong> Assistant Professor, Associate Professor (Dec 2010), and Professor of Paediatrics (2015) at BGC Trust Medical College, Chandanaish, Chattogram; departmental training recognized by BCPS since 2016.</li>
+            <li><strong>Examiner &amp; Research:</strong> Examiner for MD, MCPS, Preli-FCPS &amp; FCPS (Paediatrics) under BCPS; 20+ peer-reviewed national and international publications (18+ research papers in reputed medical journals) and active journal peer reviewer.</li>
+            <li><strong>International Honours:</strong> Physician Fellow of the Royal College of Physicians and Surgeons of Glasgow (FRCP) and Lifetime Member of the Indian Society of Critical Care Medicine (ISCCM).</li>
+          </ul>
+        </details>
+      </article>
+
+      <aside class="card login">
+        <span class="login-eyebrow">ডাক্তার ও ডেমো অ্যাক্সেস</span>
+        <h2>ডাক্তারের প্রবেশ</h2>
+        <p class="note">চেম্বার সুইচ, রোগীর তালিকা ও বাংলা ভয়েস কল ডেমো চালু করতে অ্যাক্সেস কোড দিন।</p>
+        <form id="login">
+          <label for="key">অ্যাক্সেস কোড</label>
+          <input id="key" type="password" placeholder="অ্যাক্সেস কোড লিখুন" required autocomplete="off">
+          <button class="primary">প্রবেশ করুন</button>
+          <p class="note" id="demo-login" hidden>ডেমো চালু করলে টার্মিনালে কোডটি দেখা যাবে।</p>
+        </form>
+      </aside>
+    </section>
+
+    <p id="error" role="alert" hidden></p>
+
+    <div id="dashboard" hidden>
+      <p class="demo-notice"><strong>শুধু প্রোটোটাইপ</strong> — বাস্তব ফোন বা SIM সংযুক্ত নয়। Prototype only — real phone not connected.</p>
+      <div class="heading">
+        <div><p class="eyebrow">শুক্রবারের চেম্বার · Prof. Dr. Pranab Kanti Mallick</p><h1 id="clinic"></h1></div>
+        <span id="current-status" class="badge"></span>
+      </div>
+      <div class="summary">
+        <section class="card control">
+          <div class="control-title">
+            <div><h2>ফোন এজেন্ট</h2><p id="switch-caption"></p></div>
+            <button id="toggle" type="button" class="switch" role="switch" aria-label="ফোন এজেন্ট"></button>
+          </div>
+          <div class="action-row">
+            <button id="cancel" class="outline" type="button"></button>
+          </div>
+        </section>
+        <section class="card capacity">
+          <h2>নিশ্চিত সিরিয়াল</h2>
+          <div><strong id="count">০</strong> <span>/ ৬০</span></div>
+          <progress id="progress" value="0" max="60" aria-label="নিশ্চিত সিরিয়াল"></progress>
+          <p>শুক্রবার সকাল ৯:৩০ থেকে · প্রতি ৭ মিনিটে</p>
+        </section>
+      </div>
+      <section class="card roster">
+        <h2>রোগীর তালিকা</h2>
+        <div id="empty">এখনো কোনো সিরিয়াল নিশ্চিত হয়নি।</div>
+        <div id="table-wrap" class="table-wrap" hidden>
+          <table>
+            <thead><tr><th>সিরিয়াল</th><th>সময়</th><th>নাম</th><th>বয়স</th><th>ঠিকানা</th><th>কলার নম্বর</th></tr></thead>
+            <tbody id="appointments"></tbody>
+          </table>
+        </div>
+      </section>
+      <section id="demo-card" class="card" hidden>
+        <div class="control-title"><h2>পরীক্ষামূলক কল</h2><span class="badge">ডেমো</span></div>
+        <p class="note">নমুনা তথ্য ব্যবহার করুন। লিখে দেওয়া উত্তর সম্পূর্ণ অফলাইনে কাজ করে। ঐচ্ছিক মাইক্রোফোন ব্যবহার করলে ব্রাউজার অডিও তার স্পিচ সেবায় পাঠাতে পারে।</p>
+        <form id="dial" class="fields">
+          <div><label for="demo-time">পরীক্ষার সময় (বাংলাদেশ)</label><input id="demo-time" type="datetime-local" required></div>
+          <div><label for="phone">কলার নম্বর</label><input id="phone" type="tel" value="01700000001" required></div>
+          <button class="primary">কল করুন</button>
+        </form>
+        <ol id="messages" class="messages" aria-live="polite"></ol>
+        <p id="audio-status" class="call-status" role="status" hidden></p>
+        <div id="call-actions" hidden>
+          <form id="say" class="fields">
+            <div><label for="utterance">কলারের কথা</label><input id="utterance" maxlength="250" placeholder="লিখুন বা মাইক্রোফোন ব্যবহার করুন" autocomplete="off"></div>
+            <button class="primary">বলুন</button>
+          </form>
+          <div class="tools">
+            <button id="mic" class="outline" type="button">মাইক্রোফোনে বলুন (ঐচ্ছিক)</button>
+            <button id="mute" class="outline" type="button">কিছু শোনা যায়নি</button>
+            <button id="hangup" class="outline" type="button">কল কাটুন</button>
+          </div>
+        </div>
+        <button id="play" class="outline replay" type="button" hidden>এজেন্টের কথা শুনুন</button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -54,6 +54,7 @@ function demoAudio(reply) {
   if (message.startsWith('আপনি কি শুনতে পাচ্ছেন?')) return 'silence';
   if (message.startsWith('কোনটা ঠিক করে বলবেন?')) return 'correct';
   if (message.startsWith('বয়সটা মাস বা বছরে')) return 'age';
+  if (message.startsWith('সিরিয়াল বা সময় আবার বলব?')) return null;
   if (serial) {
     if (message.startsWith('শুক্রবার')) return `time-${serial}`;
     if (message === serialMessage(serial)) return `serial-${serial}`;

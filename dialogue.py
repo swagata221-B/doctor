@@ -45,7 +45,10 @@ AGREEMENT = (
     r'|(?:shob |sob |ekdom )?(?:thik(?: (?:ache|ase|achhe))?|tik(?: (?:ache|ase))?)'
     r'|ok(?:ay)?|alright|correct|all correct|everything is correct|all good|no problem)'
 )
-ACKNOWLEDGEMENT = r'(?:শুনেছি|বুঝেছি|শুনতে পেরেছি|বুঝতে পেরেছি|বুঝতে পারছি|got it|understood)'
+ACKNOWLEDGEMENT = (
+    r'(?:শুনেছি|বুঝেছি|শুনতে পেরেছি|বুঝতে পেরেছি|বুঝতে পারছি|শুনতে পাচ্ছি'
+    r'|পারছি|পেরেছি|পাইছি|got it|understood)'
+)
 PROCEED = r'(?:আগেরটাই রাখুন|সিরিয়াল দিন|বুক করে দিন|বুকিং করুন|book it|go ahead)'
 NO = re.compile(
     r'(?<!\S)(?:না|নাহ|নাঃ|না গো|না ভাই|না আপু|no|nope|nah|na|naa+|ভুল(?: হয়েছে| আছে)?'
@@ -78,7 +81,7 @@ def reply_words(text):
 
 
 def confirmation_reply(stage, text, words):
-    if REPEAT.search(words):
+    if REPEAT.search(words) or words in {'অ্যাঁ', 'অ্যা', 'হ্যাঁ বলুন', 'আবার', 'বলুন', 'কি', 'কী', 'huh'}:
         return 'repeat', None
     if '?' in text or '？' in text:
         return 'unclear', None
@@ -86,7 +89,10 @@ def confirmation_reply(stage, text, words):
     accepted = AGREEMENT + '|' + PROCEED
     if stage == 'booked':
         accepted += '|' + ACKNOWLEDGEMENT
-    if re.fullmatch(rf'(?:{YES}|(?:{YES} )?(?:{accepted}))', words):
+    # Speech recognition sometimes transcribes the opening "জি" as "সি".
+    # Treat it as a filler only when a complete acknowledgement follows.
+    prefix = rf'(?:(?:{YES}|সি|আ|অ্যা|অ্যাঁ|হুম) )*' if stage == 'booked' else rf'(?:{YES} )?'
+    if re.fullmatch(rf'(?:{prefix}{YES}|{prefix}(?:{accepted}))', words):
         return 'yes', None
     fields = {match.lastgroup for match in FIELD.finditer(words)}
     denied = bool(NO.search(words))
@@ -120,7 +126,9 @@ def interpret(stage, text):
         asks_serial = re.search(r'সিরি(?:য়|য়|য)াল|নম্বর|নাম্বার|\bserial\b|\bnumber\b|nombor', query)
         if unsure and bool(asks_time) != bool(asks_serial):
             return ('repeat_time' if asks_time else 'repeat_serial'), None
-        return 'repeat', None
+        if intent in {'repeat', 'no'} or unsure:
+            return 'repeat', None
+        return 'clarify_booking', None
     if stage == 'confirm':
         if intent == 'unclear':
             return 'clarify_confirmation', None

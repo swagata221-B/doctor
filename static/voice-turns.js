@@ -64,7 +64,7 @@ class VoiceTurns {
     };
     const playFallback = () => {
       if (cancelled) return;
-      const voice = clip === 'confirm'
+      const voice = clip === 'confirm' || !clip
         ? engine?.getVoices().find(({lang}) => lang.toLowerCase().startsWith('bn'))
         : null;
       if (voice) {
@@ -74,9 +74,10 @@ class VoiceTurns {
         sentence.lang = voice.lang;
         sentence.rate = 0.93;
         sentence.onend = finish;
-        sentence.onerror = playFile;
+        sentence.onerror = clip ? playFile : finish;
         engine.speak(sentence);
-      } else playFile();
+      } else if (clip) playFile();
+      else finish();
     };
     if (this.fetchTts && reply.message) {
       this.fetchTts(reply.message, controller.signal).then((url) => {
@@ -118,9 +119,16 @@ class VoiceTurns {
     let finalText = '';
     let latestText = '';
     let timer;
+    let stream;
     let closed = false;
     let listening = false;
-    let retried = false;
+    let finishing = false;
+    let retries = 0;
+
+    const releaseMic = () => {
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = undefined;
+    };
     this.cancelListening = () => {
       closed = true;
       clearTimeout(timer);
@@ -130,35 +138,47 @@ class VoiceTurns {
         listening = false;
         try { recognition.abort(); } catch {}
       }
+      releaseMic();
     };
-    const commitSpeech = () => {
-      const text = (finalText.trim() || latestText.trim());
+    const complete = () => {
+      if (closed) return;
+      const text = finalText.trim();
       this.cancelListening?.();
-      if (text) {
-        this.send(text);
-      } else {
-        this.autoListen = false;
-        this.status('বলতে প্রস্তুত হলে আবার “মাইক্রোফোনে বলুন” চাপুন।', 'ready');
-      }
+      if (text && text === latestText.trim()) this.send(text);
+      else this.status(latestText
+        ? 'কথাটা পুরো ধরা যায়নি। নিচের লেখাটি দেখে “বলুন” চাপুন, অথবা আবার বলুন।'
+        : 'কথা ধরা যায়নি। মাইক্রোফোনের ইনপুট দেখে আবার বলুন বা লিখে উত্তর দিন।', 'ready');
     };
-    this.stopAndSend = commitSpeech;
-    const waitForPause = (delay) => {
+    const finishSpeech = () => {
+      if (closed || finishing) return;
       clearTimeout(timer);
-      timer = setTimeout(commitSpeech, delay);
+      finishing = true;
+      if (listening) recognition.stop();
+      else complete();
+    };
+    this.stopAndSend = finishSpeech;
+    recognition.onstart = () => {
+      if (!closed) this.status('শুনছি… স্বাভাবিক আওয়াজে কথা বলুন।', 'listening');
     };
     recognition.onresult = ({results}) => {
       if (closed) return;
       clearTimeout(timer);
       const parts = Array.from(results);
-      finalText = parts.filter((result) => result.isFinal).map((result) => result[0].transcript).join(' ');
+      finalText = parts.filter((result) => result.isFinal).map((result) => result[0].transcript).join(' ').trim();
       latestText = parts.map((result) => result[0].transcript).join(' ').trim();
       this.transcript(latestText);
-      if (latestText) {
-        const allFinal = parts.every((result) => result.isFinal);
-        waitForPause(allFinal ? 950 : 1600);
+      if (latestText && !finishing) {
+        if (parts.every((result) => result.isFinal)) {
+          timer = setTimeout(complete, 1350);
+        }
       }
     };
     recognition.onspeechstart = () => clearTimeout(timer);
+    recognition.onspeechend = () => {
+      if (closed || finishing || !latestText) return;
+      clearTimeout(timer);
+      timer = setTimeout(finishSpeech, 1350);
+    };
     const fallback = (text) => {
       this.cancelListening?.();
       this.autoListen = false;
@@ -167,10 +187,12 @@ class VoiceTurns {
     recognition.onerror = ({error}) => {
       if (closed || error === 'no-speech' || error === 'aborted') return;
       listening = false;
+      if (error === 'audio-capture' && stream && !finishing) {
+        releaseMic();
+        return; // The end event retries with the browser's default input.
+      }
       if (error === 'not-allowed' || error === 'service-not-allowed') {
         fallback('মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ব্রাউজার থেকে মাইক্রোফোন Allow করুন।');
-      } else if (error === 'audio-capture') {
-        fallback('মাইক্রোফোন ডিভাইস পাওয়া যায়নি। নিচে লিখে উত্তর দিন।');
       } else if (error === 'network') {
         fallback('ইন্টারনেট সমস্যায় মাইক্রোফোন কাজ করছে না। নিচে লিখে উত্তর দিন।');
       } else {
@@ -180,27 +202,46 @@ class VoiceTurns {
     recognition.onend = () => {
       if (closed) return;
       listening = false;
-      if (finalText.trim() || latestText.trim()) {
-        commitSpeech();
-      } else if (!retried) {
-        retried = true;
-        start();
+      if (finishing || latestText) {
+        complete();
+      } else if (retries < 2) {
+        retries++;
+        timer = setTimeout(start, 180);
       } else {
-        this.cancelListening?.();
-        this.status('বলতে প্রস্তুত হলে আবার “মাইক্রোফোনে বলুন” চাপুন।', 'ready');
+        complete();
       }
     };
     const start = () => {
+      if (closed) return;
       try {
-        recognition.start();
+        const track = stream?.getAudioTracks()[0];
+        if (track?.readyState === 'live') recognition.start(track);
+        else recognition.start();
         listening = true;
       } catch {
-        listening = false;
-        fallback('মাইক্রোফোন চালু করা যায়নি। লিখে উত্তর দিন।');
+        if (stream) {
+          releaseMic();
+          start();
+        } else {
+          fallback('মাইক্রোফোন চালু করা যায়নি। লিখে উত্তর দিন।');
+        }
       }
     };
     this.autoListen = true;
-    this.status('শুনছি… কথা বলুন, শেষ হলে ১.৫ সেকেন্ড থামুন বা বাটনে চাপুন।', 'listening');
-    start();
+    this.status('মাইক্রোফোন প্রস্তুত হচ্ছে…', 'listening');
+    // Chromium supports selecting a processed MediaStreamTrack in SpeechRecognition.
+    const chromium = Number(navigator.userAgent.match(/Chrom(?:e|ium)\/(\d+)/)?.[1]);
+    if (chromium >= 135 && navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({
+        audio: {autoGainControl: {ideal: true}, noiseSuppression: {ideal: true}, echoCancellation: {ideal: true}},
+      }).then((mic) => {
+        if (closed) {
+          mic.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        stream = mic;
+        start();
+      }).catch(start);
+    } else start();
   }
 }

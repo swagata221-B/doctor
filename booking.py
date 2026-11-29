@@ -279,6 +279,8 @@ class Booking:
         if action == 'yes':
             call['ended'] = 1
             return 'ধন্যবাদ। ভালো থাকবেন।'
+        if action == 'clarify_booking':
+            return 'সিরিয়াল বা সময় আবার বলব? শুনতে পেলে বলুন, শুনেছি।'
         if action == 'repeat_serial':
             return f'আপনার সিরিয়াল {str(serial).translate(BN_DIGITS)} নম্বর।'
         if action == 'repeat_time':

@@ -221,7 +221,7 @@ td:nth-child(5) { white-space: normal; min-width: 120px; }
 .messages li { color: #1d4438; background: #edf6f0; padding: 10px 14px; border-radius: 14px; max-width: 88%; }
 .messages li.caller { justify-self: end; color: #fff; background: #26644f; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-#error { padding: 10px 14px; margin: 12px 0; border-radius: 10px; background: #fbeae2; color: #8a382b; }
+.error-message { padding: 10px 14px; margin: 12px 0; border-radius: 10px; background: #fbeae2; color: #8a382b; }
 .call-status {
   margin: 10px 0; padding: 9px 12px; border-radius: 10px;
   color: #305e4d; background: #eef6f1;

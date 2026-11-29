@@ -74,30 +74,33 @@ function simulatedThursday() {
 }
 
 async function api(path, data = {}) {
+  const connectionError = 'সার্ভারের সঙ্গে সংযোগ করা যায়নি। আবার চেষ্টা করুন।';
   const response = await fetch('/api/' + path, {
     method: 'POST',
     headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + key},
     body: JSON.stringify(demo ? {...data, demo_time: byId('demo-time').value} : data),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'সংযোগটি আবার চেষ্টা করুন।');
+  }).catch(() => { throw new Error(connectionError); });
+  if (response.status === 401) throw new Error('অ্যাক্সেস কোডটি গ্রহণ করা হয়নি। কোডটি মিলিয়ে আবার চেষ্টা করুন।');
+  const result = await response.json().catch(() => { throw new Error(connectionError); });
+  if (!response.ok) throw new Error(result.error || connectionError);
   return result;
 }
 
-function showError(error) {
-  byId('error').textContent = error ? error.message : '';
-  byId('error').hidden = !error;
+function showError(error, errorId = 'error') {
+  const alert = byId(errorId) ?? byId('error');
+  alert.textContent = error ? error.message : '';
+  alert.hidden = !error;
 }
 
-async function run(work, button) {
+async function run(work, button, errorId = 'error') {
   if (busy) return;
   busy = true;
   if (button) button.disabled = true;
-  showError();
+  showError(null, errorId);
   try {
     await work();
   } catch (error) {
-    showError(error);
+    showError(error, errorId);
   } finally {
     if (button) button.disabled = false;
     busy = false;
@@ -165,14 +168,21 @@ function audioStatus(text) {
 
 byId('login').addEventListener('submit', (event) => {
   event.preventDefault();
+  const button = event.submitter ?? byId('login').querySelector('button');
+  const label = button.textContent;
   run(async () => {
-    key = byId('key').value.trim();
-    render(await api('doctor'));
-    byId('key').value = '';
-    byId('login-card').hidden = true;
-    byId('dashboard').hidden = false;
-    byId('logout').hidden = false;
-  }, event.submitter);
+    button.textContent = 'যাচাই করা হচ্ছে…';
+    try {
+      key = byId('key').value.trim();
+      render(await api('doctor'));
+      byId('key').value = '';
+      byId('login-card').hidden = true;
+      byId('dashboard').hidden = false;
+      byId('logout').hidden = false;
+    } finally {
+      button.textContent = label;
+    }
+  }, button, 'login-error');
 });
 
 byId('logout').addEventListener('click', () => location.reload());
